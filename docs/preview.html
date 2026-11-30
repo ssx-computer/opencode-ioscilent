@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>OpenCode Mobile · 风格还原预览</title>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --panel: #141414;
+    --element: #1e1e1e;
+    --element-2: #282828;
+    --border: #242424;
+    --border-strong: #3c3c3c;
+    --text: #eeeeee;
+    --muted: #808080;
+    --faint: #606060;
+    --accent: #fab283;
+    --accent-soft: rgba(250, 178, 131, 0.14);
+    --blue: #5c9cf5;
+    --purple: #9d7cd8;
+    --green: #7fd88f;
+    --red: #e06c75;
+    --yellow: #e5c07b;
+    --cyan: #56b6c2;
+    --sans: -apple-system, "SF Pro Text", "Noto Sans CJK SC", "Helvetica Neue", Arial, sans-serif;
+    --mono: "SF Mono", ui-monospace, "DejaVu Sans Mono", "Noto Sans Mono", Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #050505;
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    padding: 56px 40px 72px;
+    background-image:
+      radial-gradient(900px 420px at 18% -8%, rgba(250, 178, 131, 0.07), transparent 70%),
+      radial-gradient(700px 400px at 92% 4%, rgba(92, 156, 245, 0.04), transparent 72%);
+  }
+
+  /* ---------- page header ---------- */
+  .page-head { max-width: 1260px; margin: 0 auto 40px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+  .wordmark { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 15px; letter-spacing: -0.02em; }
+  .wordmark .caret { color: var(--accent); font-weight: 700; }
+  .wordmark .tag {
+    font-size: 9px; letter-spacing: 0.14em; color: var(--accent);
+    border: 1px solid rgba(250,178,131,.38); border-radius: 3px; padding: 3px 6px; margin-left: 4px;
+  }
+  h1 { font-size: 34px; line-height: 1.15; margin: 14px 0 10px; letter-spacing: -0.02em; font-weight: 700; }
+  .lede { color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 640px; margin: 0; }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .meta span {
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px; padding: 5px 10px; background: rgba(20,20,20,.7);
+  }
+  .meta span.hot { color: var(--accent); border-color: rgba(250,178,131,.28); }
+
+  /* ---------- phones ---------- */
+  .phones { display: flex; gap: 34px; justify-content: center; align-items: flex-start; flex-wrap: wrap; max-width: 1320px; margin: 0 auto; }
+  .device-wrap { width: 390px; }
+  .device {
+    position: relative; width: 390px; height: 844px; border-radius: 46px; overflow: hidden;
+    background: var(--bg); border: 1px solid #2a2a2a;
+    box-shadow: 0 0 0 6px #0f0f0f, 0 0 0 7px #1d1d1d, 0 30px 70px rgba(0,0,0,.65);
+  }
+  .island {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    width: 96px; height: 27px; border-radius: 15px; background: #000; z-index: 20;
+  }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+
+  .statusbar {
+    height: 50px; flex: 0 0 50px; display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 26px 0; font-family: var(--mono); font-size: 11px; color: var(--text); z-index: 10;
+  }
+  .sb-right { display: flex; align-items: center; gap: 5px; }
+  .bars { display: flex; align-items: flex-end; gap: 1.5px; height: 9px; }
+  .bars i { width: 2.5px; background: var(--text); border-radius: .5px; display: block; }
+  .bars i:nth-child(1) { height: 3px; } .bars i:nth-child(2) { height: 5px; }
+  .bars i:nth-child(3) { height: 7px; } .bars i:nth-child(4) { height: 9px; }
+  .battery { width: 20px; height: 10px; border: 1px solid rgba(238,238,238,.5); border-radius: 2.5px; position: relative; }
+  .battery::after { content: ""; position: absolute; right: -3px; top: 3px; width: 2px; height: 4px; background: rgba(238,238,238,.5); border-radius: 1px; }
+  .battery i { position: absolute; inset: 1.5px; width: 70%; background: var(--text); border-radius: 1px; display: block; }
+
+  .nav {
+    flex: 0 0 auto; padding: 8px 16px 10px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid transparent;
+  }
+  .nav .title { font-size: 13.5px; font-weight: 600; }
+  .nav .sub { font-family: var(--mono); font-size: 8.5px; color: var(--faint); display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+  .nav-btn { width: 30px; height: 26px; border-radius: 5px; display: grid; place-items: center; color: var(--muted); }
+
+  /* ---------- session list ---------- */
+  .search {
+    margin: 6px 14px 0; height: 36px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px; padding: 0 11px; color: var(--faint); font-size: 13px;
+  }
+  .filters { display: flex; align-items: center; gap: 8px; padding: 10px 14px 8px; }
+  .pill { font-size: 12px; color: var(--muted); padding: 5px 10px; border-radius: 5px; }
+  .pill.active { color: var(--text); background: var(--element); border: 1px solid var(--border); font-weight: 600; }
+  .count { margin-left: auto; font-family: var(--mono); font-size: 9.5px; color: var(--faint); }
+  .section { display: flex; align-items: center; gap: 8px; padding: 10px 15px 4px; }
+  .section span { font-family: var(--mono); font-size: 9px; letter-spacing: .09em; color: var(--muted); text-transform: uppercase; }
+  .section .line { flex: 1; height: 1px; background: var(--border); }
+  .rows { overflow: hidden; }
+  .row { padding: 11px 15px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; }
+  .row:last-child { border-bottom: none; }
+  .row .t { font-size: 14.5px; font-weight: 500; line-height: 1.35; display: flex; align-items: center; gap: 6px; }
+  .row .m { font-family: var(--mono); font-size: 9.5px; color: var(--faint); margin-top: 5px; display: flex; gap: 5px; align-items: center; }
+  .row .m .dir { color: var(--muted); }
+  .row .chev { margin-left: auto; color: #4a4a4a; font-size: 10px; padding-top: 5px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+  .dot.live { background: var(--accent); box-shadow: 0 0 0 3px rgba(250,178,131,.12); animation: pulse 1.6s ease-in-out infinite; }
+  .dot.ok { background: var(--green); }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
+  .badge { font-family: var(--mono); font-size: 8.5px; color: var(--faint); border: 1px solid var(--border); border-radius: 3px; padding: 1px 4px; }
+
+  /* ---------- chat ---------- */
+  .thread { flex: 1; overflow: hidden; padding: 14px 16px 0; display: flex; flex-direction: column; gap: 18px; }
+  .user {
+    background: var(--element); border: 1px solid var(--border); border-left: 2px solid rgba(250,178,131,.75);
+    border-radius: 8px; padding: 10px 12px;
+  }
+  .eyebrow { font-family: var(--mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .eyebrow .accent { color: var(--accent); }
+  .user p { margin: 7px 0 0; font-size: 15px; line-height: 1.55; }
+  .assistant { display: flex; flex-direction: column; gap: 9px; }
+  .a-head { display: flex; align-items: center; gap: 6px; }
+  .a-head .prompt { color: var(--accent); font-family: var(--mono); font-size: 10.5px; font-weight: 700; }
+  .a-head .name { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+  .a-head .model { font-family: var(--mono); font-size: 9.5px; color: var(--faint); }
+  .a-head .time { margin-left: auto; font-family: var(--mono); font-size: 9px; color: #565656; }
+  .para { font-size: 15.5px; line-height: 1.62; color: var(--text); margin: 0; }
+  .para code, .inline-code { font-family: var(--mono); font-size: .92em; color: var(--green); }
+  .reasoning { border: 1px solid rgba(157,124,216,.16); background: rgba(157,124,216,.06); border-radius: 6px; padding: 8px 10px; }
+  .reasoning .r-head { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 9.5px; color: var(--purple); font-weight: 500; }
+  .reasoning .r-head .n { color: var(--faint); font-weight: 400; }
+  .reasoning .r-head .chev { margin-left: auto; color: var(--faint); font-size: 9px; }
+  .reasoning .r-body { border-left: 1.5px solid rgba(157,124,216,.35); margin: 7px 0 0 2px; padding-left: 9px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+
+  .tool { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); overflow: hidden; }
+  .tool .t-head { display: flex; align-items: center; gap: 9px; padding: 8px 9px; }
+  .tool .ico { width: 24px; height: 24px; border-radius: 5px; background: var(--element); border: 1px solid var(--border); display: grid; place-items: center; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  .tool .t-name { font-family: var(--mono); font-size: 11px; color: var(--text); font-weight: 500; }
+  .tool .t-sub { font-family: var(--mono); font-size: 9.5px; color: var(--faint); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+  .tool .t-status { margin-left: auto; font-family: var(--mono); font-size: 8.5px; color: var(--faint); display: flex; align-items: center; gap: 5px; }
+  .tool .t-status.ok { color: var(--green); }
+  .tool .t-body { border-top: 1px solid var(--border); padding: 8px 10px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); line-height: 1.55; }
+  .tool .t-label { font-family: var(--mono); font-size: 8.5px; letter-spacing: .08em; color: var(--faint); text-transform: uppercase; padding: 8px 10px 4px; }
+  .spinner { width: 9px; height: 9px; border: 1.5px solid rgba(250,178,131,.25); border-top-color: var(--accent); border-radius: 50%; animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg) } }
+
+  .diff { border-top: 1px solid var(--border); font-family: var(--mono); font-size: 10.5px; }
+  .diff .dl { display: flex; gap: 0; white-space: pre; }
+  .diff .ln { width: 26px; text-align: right; padding-right: 6px; color: #5a5a5a; font-size: 9.5px; }
+  .diff .add { background: #142a28; color: #4fd6be; }
+  .diff .del { background: #2c1b1e; color: #e06c75; }
+  .diff .ctx { color: #8a8a8a; }
+  .diff .code { padding: 2px 6px 2px 0; }
+
+  .caret { display: inline-block; width: 6.5px; height: 14px; background: var(--accent); vertical-align: -2px; animation: blink 1.1s steps(2) infinite; }
+  @keyframes blink { 0%,49% { opacity: 1 } 50%,100% { opacity: .12 } }
+  .tokens { font-family: var(--mono); font-size: 8.5px; color: #585858; display: flex; gap: 5px; }
+
+  /* ---------- composer ---------- */
+  .composer { flex: 0 0 auto; background: var(--panel); border-top: 1px solid var(--border); padding: 8px 10px 18px; }
+  .composer .input { min-height: 40px; padding: 11px 12px 6px; font-size: 15px; color: #6e6e6e; }
+  .composer .bar { display: flex; align-items: center; gap: 6px; padding: 2px 2px 0; }
+  .chip { display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 9.5px; color: var(--muted); background: rgba(30,30,30,.8); border: 1px solid var(--border); border-radius: 5px; padding: 0 7px; height: 26px; }
+  .chip .g { font-size: 9px; color: var(--faint); }
+  .send { margin-left: auto; width: 30px; height: 30px; border-radius: 6px; background: var(--accent); display: grid; place-items: center; }
+  .send svg { width: 13px; height: 13px; stroke: #141414; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .plus { width: 28px; height: 28px; display: grid; place-items: center; color: var(--muted); font-size: 16px; }
+
+  /* ---------- permission sheet ---------- */
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); z-index: 30; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--bg);
+    border-top: 1px solid var(--border-strong); border-radius: 18px 18px 0 0; padding: 10px 14px 26px;
+    box-shadow: 0 -24px 60px rgba(0,0,0,.55);
+  }
+  .grabber { width: 38px; height: 4px; border-radius: 2px; background: #3a3a3a; margin: 2px auto 12px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .sheet-head .h { font-size: 14px; font-weight: 600; }
+  .perm-card { border: 1px solid var(--border); background: var(--panel); border-radius: 8px; padding: 12px; }
+  .perm-card .p-title { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; }
+  .perm-card .p-title .lock { color: var(--yellow); font-size: 11px; }
+  .perm-card .p-action { margin-left: auto; font-family: var(--mono); font-size: 9px; color: var(--faint); }
+  .path { margin-top: 9px; background: #0f0f0f; border-radius: 5px; padding: 9px; font-family: var(--mono); font-size: 10px; color: var(--muted); line-height: 1.6; }
+  .perm-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .pbtn { flex: 1; height: 30px; display: grid; place-items: center; font-size: 11.5px; font-weight: 500; border-radius: 5px; background: var(--element); border: 1px solid var(--border-strong); color: var(--text); }
+  .pbtn.danger { color: var(--red); }
+  .pbtn.primary { background: var(--accent); border-color: var(--accent); color: #141414; font-weight: 600; }
+  .perm-note { font-size: 11px; color: var(--faint); line-height: 1.6; margin-top: 12px; }
+
+  /* ---------- connect ---------- */
+  .connect { flex: 1; padding: 18px 20px 0; display: flex; flex-direction: column; gap: 20px; overflow: hidden; }
+  .connect h2 { font-size: 26px; line-height: 1.28; margin: 6px 0 0; font-weight: 700; letter-spacing: -0.01em; }
+  .connect .sub { font-size: 13.5px; color: var(--muted); line-height: 1.65; margin: 0; }
+  .form { border: 1px solid var(--border); background: var(--panel); border-radius: 12px; overflow: hidden; }
+  .field { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  .field:last-child { border-bottom: none; }
+  .field .lbl { font-family: var(--mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: #6d6d6d; }
+  .field .val { font-family: var(--mono); font-size: 13.5px; margin-top: 5px; color: var(--text); }
+  .field .val.faint { color: #545454; }
+  .field .hint { font-family: var(--mono); font-size: 9px; color: #4e4e4e; margin-top: 4px; }
+  .cta { height: 44px; border-radius: 8px; background: var(--accent); color: #141414; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 14px; font-weight: 600; }
+  .saved { border: 1px solid var(--border); background: var(--panel); border-radius: 8px; overflow: hidden; }
+  .saved .s-row { padding: 11px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+  .saved .s-row:last-child { border-bottom: none; }
+  .saved .s-name { font-size: 13.5px; font-weight: 500; }
+  .saved .s-meta { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-top: 2px; }
+  .saved .s-tag { margin-left: auto; font-family: var(--mono); font-size: 9px; color: var(--accent); }
+  .connect-foot { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px; color: #4a4a4a; padding-bottom: 16px; }
+
+  /* ---------- captions & swatches ---------- */
+  .caption { margin-top: 18px; }
+  .caption .k { font-family: var(--mono); font-size: 9px; letter-spacing: .12em; color: var(--accent); }
+  .caption h3 { font-size: 14px; margin: 6px 0 4px; font-weight: 600; }
+  .caption p { font-size: 11.5px; color: var(--muted); line-height: 1.6; margin: 0; }
+
+  .palette { max-width: 1260px; margin: 54px auto 0; border-top: 1px solid var(--border); padding-top: 22px; }
+  .palette h4 { font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; color: var(--muted); font-weight: 500; margin: 0 0 14px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+  .sw { display: flex; align-items: center; gap: 8px; }
+  .sw i { width: 16px; height: 16px; border-radius: 4px; display: block; border: 1px solid rgba(255,255,255,.08); }
+  .sw span { font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <div>
+    <div class="wordmark"><span class="caret">&gt;</span><span>opencode</span><span class="tag">MOBILE</span></div>
+    <h1>终端里的 coding agent，<br />装进 iOS 15 的口袋。</h1>
+    <p class="lede">
+      依据 opencode 2.4.1 源码还原：色板取自 <code class="inline-code">theme/assets/opencode.json</code>，
+      排版与圆角取自 <code class="inline-code">ui/styles/theme.css</code>。原生 SwiftUI，无第三方依赖，
+      通过 HTTP API 与 SSE 事件流驱动。
+    </p>
+  </div>
+  <div class="meta">
+    <span class="hot">iOS 15+</span>
+    <span>SwiftUI</span>
+    <span>SSE streaming</span>
+    <span>iPad 适配</span>
+  </div>
+</div>
+
+<div class="phones">
+
+  <!-- ============ 1. 会话列表 ============ -->
+  <div class="device-wrap">
+    <div class="device">
+      <div class="island"></div>
+      <div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <div class="sb-right">
+            <div class="bars"><i></i><i></i><i></i><i></i></div>
+            <span style="font-size:9px;letter-spacing:.02em">5G</span>
+            <div class="battery"><i></i></div>
+          </div>
+        </div>
+
+        <div class="nav">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="prompt" style="color:var(--accent);font-family:var(--mono);font-size:13px;font-weight:700">&gt;</span>
+            <span style="font-family:var(--mono);font-size:14px;letter-spacing:-.4px">opencode</span>
+            <span class="dot ok" style="width:4px;height:4px"></span>
+            <span style="font-family:var(--mono);font-size:8.5px;color:var(--faint)">v2.4.1</span>
+          </div>
+          <div style="display:flex;gap:2px;color:var(--text)">
+            <div class="nav-btn">＋</div>
+            <div class="nav-btn" style="font-size:12px">⚙</div>
+          </div>
+        </div>
+
+        <div class="search"><span style="font-size:12px">⌕</span><span>搜索会话</span></div>
+
+        <div class="filters">
+          <span class="pill active">最近</span>
+          <span class="pill">归档</span>
+          <span class="count">6 个会话</span>
+        </div>
+
+        <div class="section"><span>今天</span><span class="line"></span></div>
+        <div class="rows">
+          <div class="row">
+            <div style="flex:1">
+              <div class="t"><span class="dot live"></span>重构认证中间件</div>
+              <div class="m"><span class="dir">opencode</span><span>·</span><span>2 分钟前</span><span>·</span><span>$0.42</span><span>·</span><span style="color:var(--accent)">运行中</span></div>
+            </div>
+            <div class="chev">›</div>
+          </div>
+          <div class="row">
+            <div style="flex:1">
+              <div class="t">修复 SSE 重连导致的重复消息</div>
+              <div class="m"><span class="dir">opencode</span><span>·</span><span>38 分钟前</span><span>·</span><span>$0.19</span></div>
+            </div>
+            <div class="chev">›</div>
+          </div>
+          <div class="row">
+            <div style="flex:1">
+              <div class="t">给登录模块补一组测试 <span class="badge">fork</span></div>
+              <div class="m"><span class="dir">web-app</span><span>·</span><span>1 小时前</span><span>·</span><span>$0.07</span></div>
+            </div>
+            <div class="chev">›</div>
+          </div>
+          <div class="row">
+            <div style="flex:1">
+              <div class="t">解释一下这个仓库的目录结构</div>
+              <div class="m"><span class="dir">infra</span><span>·</span><span>3 小时前</span></div>
+            </div>
+            <div class="chev">›</div>
+          </div>
+        </div>
+
+        <div class="section"><span>昨天</span><span class="line"></span></div>
+        <div class="rows">
+          <div class="row">
+            <div style="flex:1">
+              <div class="t">把 CI 从 Circle 迁到 GitHub Actions</div>
+              <div class="m"><span class="dir">infra</span><span>·</span><span>昨天</span><span>·</span><span>$1.08</span></div>
+            </div>
+            <div class="chev">›</div>
+          </div>
+          <div class="row">
+            <div style="flex:1">
+              <div class="t">排查「会话列表偶发空白」</div>
+              <div class="m"><span class="dir">opencode</span><span>·</span><span>昨天</span><span>·</span><span>$0.23</span></div>
+            </div>
+            <div class="chev">›</div>
+          </div>
+        </div>
+
+        <div class="section"><span>更早</span><span class="line"></span></div>
+        <div class="rows">
+          <div class="row">
+            <div style="flex:1">
+              <div class="t">为移动端准备只读的会话视图</div>
+              <div class="m"><span class="dir">opencode</span><span>·</span><span>3 天前</span><span>·</span><span>$0.14</span></div>
+            </div>
+            <div class="chev">›</div>
+          </div>
+        </div>
+
+        <div style="flex:1"></div>
+        <div style="height:22px"></div>
+      </div>
+    </div>
+    <div class="caption">
+      <div class="k">01 / SESSIONS</div>
+      <h3>会话列表</h3>
+      <p>按「今天 / 昨天 / 最近七天」分组，运行中的会话以桃色呼吸点标记；搜索、归档与滑动删除都在一屏内。</p>
+    </div>
+  </div>
+
+  <!-- ============ 2. 会话 ============ -->
+  <div class="device-wrap">
+    <div class="device">
+      <div class="island"></div>
+      <div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <div class="sb-right">
+            <div class="bars"><i></i><i></i><i></i><i></i></div>
+            <span style="font-size:9px">5G</span>
+            <div class="battery"><i></i></div>
+          </div>
+        </div>
+
+        <div class="nav" style="border-bottom:none;padding-bottom:4px">
+          <div style="width:26px;color:var(--muted);font-size:17px">‹</div>
+          <div style="text-align:center">
+            <div class="title">重构认证中间件</div>
+            <div class="sub" style="justify-content:center"><span class="dot" style="background:var(--accent);width:4px;height:4px"></span>working · $0.42</div>
+          </div>
+          <div style="width:26px;display:grid;place-items:center;color:var(--text)">
+            <span style="border:1px solid var(--border);background:var(--element);border-radius:5px;width:26px;height:22px;display:grid;place-items:center;font-size:12px">⋯</span>
+          </div>
+        </div>
+
+        <div class="thread">
+          <div class="user">
+            <div class="eyebrow"><span class="accent">你</span><span>14:32</span></div>
+            <p>SSE 重连后会话里会出现重复消息。帮我去重，并补一个回归测试。</p>
+          </div>
+
+          <div class="assistant">
+            <div class="a-head">
+              <span class="prompt">&gt;</span><span class="name">opencode</span>
+              <span class="model">· anthropic/claude-sonnet-4-5</span>
+              <span class="time">14:32</span>
+            </div>
+
+            <div class="reasoning">
+              <div class="r-head">✳ 思考过程 <span class="n">860 字</span><span class="chev">⌄</span></div>
+            </div>
+
+            <p class="para">
+              重复来自两处：重连时重新拉取了整页消息，而流式缓冲没有清空；增量帧又按
+              <code>assistantMessageID</code> 追加了一次。
+            </p>
+
+            <div class="tool">
+              <div class="t-head">
+                <div class="ico">$_</div>
+                <div style="min-width:0">
+                  <div class="t-name">bash</div>
+                  <div class="t-sub">pnpm vitest run test/sse.test.ts</div>
+                </div>
+                <div class="t-status ok">✓ 2.4s</div>
+              </div>
+            </div>
+
+            <div class="tool">
+              <div class="t-head">
+                <div class="ico">✎</div>
+                <div style="min-width:0;flex:1">
+                  <div class="t-name">edit</div>
+                  <div class="t-sub">src/state/chat-store.ts</div>
+                </div>
+                <div class="t-status">+6 −2</div>
+              </div>
+              <div class="diff">
+                <div class="dl ctx"><span class="ln">41</span><span class="code">  private func reconcile() {</span></div>
+                <div class="dl del"><span class="ln">42</span><span class="code">-   liveText.removeAll()</span></div>
+                <div class="dl add"><span class="ln">42</span><span class="code">+   for (id, buf) in liveText {</span></div>
+                <div class="dl add"><span class="ln">43</span><span class="code">+     if durable.hasSuffix(buf) {</span></div>
+                <div class="dl add"><span class="ln">44</span><span class="code">+       liveText[id] = nil }</span></div>
+                <div class="dl ctx"><span class="ln">45</span><span class="code">  }</span></div>
+              </div>
+            </div>
+
+            <p class="para">
+              现在重连会先对齐持久状态，再恢复增量，重复帧被
+              <code>hasSuffix</code> 判断吸收 <span class="caret"></span>
+            </p>
+
+            <div class="tokens"><span>12.4k in</span><span>·</span><span>1.8k out</span><span>·</span><span>$0.042</span></div>
+          </div>
+        </div>
+
+        <div class="composer">
+          <div class="input">向 opencode 提问，或输入 / 调用命令</div>
+          <div class="bar">
+            <div class="plus">＋</div>
+            <div class="chip"><span class="g">◍</span> build</div>
+            <div class="chip"><span class="g">▤</span> claude-sonnet-4-5</div>
+            <div class="send"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">
+      <div class="k">02 / TRANSCRIPT</div>
+      <h3>对话与工具时间线</h3>
+      <p>助手输出不加气泡，工具调用折成带状态的一行卡片，展开后是差异与输出；token 与成本贴在消息尾部。</p>
+    </div>
+  </div>
+
+  <!-- ============ 3. 审批 ============ -->
+  <div class="device-wrap">
+    <div class="device">
+      <div class="island"></div>
+      <div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <div class="sb-right">
+            <div class="bars"><i></i><i></i><i></i><i></i></div>
+            <span style="font-size:9px">5G</span>
+            <div class="battery"><i></i></div>
+          </div>
+        </div>
+
+        <div class="nav" style="border-bottom:none;padding-bottom:4px">
+          <div style="width:26px;color:var(--muted);font-size:17px">‹</div>
+          <div style="text-align:center">
+            <div class="title">重构认证中间件</div>
+            <div class="sub" style="justify-content:center"><span class="dot" style="background:var(--yellow);width:4px;height:4px"></span>awaiting approval</div>
+          </div>
+          <div style="width:26px"></div>
+        </div>
+
+        <div class="thread" style="opacity:.55">
+          <div class="user">
+            <div class="eyebrow"><span class="accent">你</span><span>14:36</span></div>
+            <p>把 session 的签名逻辑抽到独立模块，并跑一遍集成测试。</p>
+          </div>
+          <div class="assistant">
+            <div class="a-head"><span class="prompt">&gt;</span><span class="name">opencode</span><span class="model">· claude-sonnet-4-5</span></div>
+            <p class="para">需要写入两个文件，并执行一次测试命令。等待授权后继续。</p>
+            <div class="tool">
+              <div class="t-head">
+                <div class="ico">✎</div>
+                <div style="min-width:0"><div class="t-name">write</div><div class="t-sub">src/auth/session.ts</div></div>
+                <div class="t-status"><span class="spinner"></span>等待审批</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grabber"></div>
+          <div class="sheet-head">
+            <span class="h">待审批</span>
+            <span style="font-family:var(--mono);font-size:9px;color:var(--faint)">2 / 2</span>
+          </div>
+
+          <div class="perm-card">
+            <div class="p-title"><span class="lock">⛨</span>修改文件<span class="p-action">write</span></div>
+            <div class="path">/Users/you/opencode/src/auth/session.ts</div>
+            <div class="perm-actions">
+              <div class="pbtn danger">拒绝</div>
+              <div class="pbtn">总是允许</div>
+              <div class="pbtn primary">允许一次</div>
+            </div>
+          </div>
+
+          <div class="perm-note">批准后 agent 会继续执行；拒绝会把决定回传给模型，让它换一条路径。会话仍可在电脑上继续。</div>
+        </div>
+
+        <div class="composer" style="opacity:.35">
+          <div class="input">向 opencode 提问，或输入 / 调用命令</div>
+          <div class="bar">
+            <div class="plus">＋</div>
+            <div class="chip">build</div>
+            <div class="chip">claude-sonnet-4-5</div>
+            <div class="send"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">
+      <div class="k">03 / APPROVAL</div>
+      <h3>工具审批</h3>
+      <p>写文件、跑命令前先拦下：允许一次 / 总是允许 / 拒绝，并把结果实时回传，与桌面端共享同一会话。</p>
+    </div>
+  </div>
+</div>
+
+<div class="palette">
+  <h4>STYLE TOKENS · FROM packages/tui/src/theme/assets/opencode.json</h4>
+  <div class="swatches">
+    <div class="sw"><i style="background:#0a0a0a"></i><span>bg #0a0a0a</span></div>
+    <div class="sw"><i style="background:#141414"></i><span>panel #141414</span></div>
+    <div class="sw"><i style="background:#1e1e1e"></i><span>element #1e1e1e</span></div>
+    <div class="sw"><i style="background:#242424"></i><span>border #242424</span></div>
+    <div class="sw"><i style="background:#fab283"></i><span>accent #fab283</span></div>
+    <div class="sw"><i style="background:#5c9cf5"></i><span>link #5c9cf5</span></div>
+    <div class="sw"><i style="background:#9d7cd8"></i><span>reasoning #9d7cd8</span></div>
+    <div class="sw"><i style="background:#7fd88f"></i><span>success #7fd88f</span></div>
+    <div class="sw"><i style="background:#e06c75"></i><span>error #e06c75</span></div>
+    <div class="sw"><i style="background:#e5c07b"></i><span>warning #e5c07b</span></div>
+  </div>
+  <p style="font-family:var(--mono);font-size:9.5px;color:#4a4a4a;margin:18px 0 0">
+    静态设计预览（非真机截图）。可运行工程见 OpenCodeMobile.xcodeproj，构建需要 macOS + Xcode 14 及以上。
+  </p>
+</div>
+
+</body>
+</html>

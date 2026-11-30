@@ -1,0 +1,19 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# macOS
+.DS_Store
+
+# 由脚本生成的工程文件可保留；如需重建：
+# python3 scripts/generate_project.py
+
+# 本地类型检查产物
+.typecheck/

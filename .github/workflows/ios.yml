@@ -1,0 +1,83 @@
+name: iOS Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build for iOS Simulator
+    runs-on: macos-15
+    timeout-minutes: 40
+
+    env:
+      PROJECT: OpenCodeMobile.xcodeproj
+      SCHEME: OpenCodeMobile
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          swift --version
+
+      - name: Show destinations
+        run: |
+          xcodebuild -project "$PROJECT" -scheme "$SCHEME" -showdestinations || true
+
+      - name: Build
+        id: build
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
+            build 2>&1 | tee build.log
+
+      - name: Diagnostics
+        if: always()
+        run: |
+          echo "===== errors ====="
+          grep -E "error:" build.log | sed 's|^/.*/OpenCodeMobile/|OpenCodeMobile/|' | sort -u | head -200 || true
+          echo "===== warnings ====="
+          grep -E "warning:" build.log | sed 's|^/.*/OpenCodeMobile/|OpenCodeMobile/|' | sort -u | head -100 || true
+          echo "===== summary ====="
+          grep -E "^(BUILD|Testing|CompileSwift|\*\*)" build.log | tail -20 || true
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 14
+
+      - name: Package simulator app
+        if: steps.build.outcome == 'success'
+        run: |
+          APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+          echo "app: $APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "OpenCodeMobile-simulator.zip"
+
+      - name: Upload simulator app
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCodeMobile-simulator
+          path: OpenCodeMobile-simulator.zip
+          retention-days: 14
