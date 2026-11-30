@@ -2,6 +2,8 @@
 
 > [opencode](https://github.com/sst/opencode) 的非官方 iOS 客户端。原生 SwiftUI，支持 **iOS 15 及以上**，无第三方依赖。
 
+[![iOS Build](https://github.com/ssx-computer/opencode-ioscilent/actions/workflows/ios.yml/badge.svg)](https://github.com/ssx-computer/opencode-ioscilent/actions/workflows/ios.yml)
+
 ![风格还原预览](docs/preview.png)
 
 界面按 opencode 2.4.1 的源码还原：配色取自 `packages/tui/src/theme/assets/opencode.json`，排版、圆角与密度取自 `packages/ui/src/styles/theme.css`；交互则按移动端重排，而不是把桌面布局硬压进 390pt。
@@ -103,6 +105,8 @@ OpenCodeMobile/
 │   └── Info.plist
 ├── docs/preview.html / preview.png    # 静态设计预览（可截图）
 ├── scripts/generate_project.py        # pbxproj 生成器
+├── scripts/push.sh                    # 一键推送到 GitHub 并触发编译
+├── .github/workflows/ios.yml          # macOS runner 上真实 xcodebuild
 └── tools/typecheck/                   # 在 Linux 上做全量类型检查（不参与构建）
 ```
 
@@ -167,7 +171,26 @@ OpenCodeMobile/
 
 另外，`MarkdownParser` 与 `UnifiedDiff.parse` 在 Linux 上编译并实际运行过，输出正确。
 
-**未验证**：没有在 macOS + Xcode 中编译、没有跑模拟器或真机，所以布局、SF Symbol 名称、运行时行为都还没看过。桩模块也不是 SDK 的完整镜像，仍可能与真实框架有细微差异。首次 `xcodebuild` 如报错，把行号发来即可。
+**编译验证**：仓库带 `.github/workflows/ios.yml`，每次 push 在 GitHub 的 `macos-15` runner 上执行真实 `xcodebuild`（iOS Simulator，`CODE_SIGNING_ALLOWED=NO`）。这一步会暴露桩模块检查不到的问题——iOS 15/16 的 API 可用性差异、SF Symbol 名称、资源与 Info.plist 打包、链接。构建成功时把模拟器 `.app` 打成 artifact 供下载；失败时 artifacts 里有完整 `build.log`。
+
+**仍未验证**：布局观感、运行时行为需要真机或模拟器手动看。桩模块不是 SDK 的完整镜像，可能与真实框架有细微差异。
+
+## 编译
+
+本机（macOS + Xcode 15 及以上）：
+
+```bash
+xcodebuild -project OpenCodeMobile.xcodeproj -scheme OpenCodeMobile \
+  -destination 'platform=iOS Simulator,name=iPhone 15' build
+```
+
+或者交给 GitHub Actions：推到 `main` 即触发，也可在 Actions 页面手动 `Run workflow`。推送脚本：
+
+```bash
+GH_TOKEN=ghp_xxx ./scripts/push.sh
+```
+
+Token 需要 `repo` + `workflow` 权限（fine-grained 则是 Contents 与 Workflows 读写），因为改动 `.github/workflows/` 属于 workflow 范围。
 
 ## 已知限制
 
