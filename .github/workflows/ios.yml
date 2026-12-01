@@ -84,3 +84,126 @@ jobs:
           name: OpenCodeMobile-simulator
           path: OpenCodeMobile-simulator.zip
           retention-days: 14
+
+  ipa:
+    name: Package IPA (device, unsigned)
+    runs-on: macos-15
+    timeout-minutes: 40
+    permissions:
+      contents: write
+
+    env:
+      PROJECT: OpenCodeMobile.xcodeproj
+      SCHEME: OpenCodeMobile
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      P12_BASE64: ${{ secrets.SIGNING_P12_BASE64 }}
+      P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+      PROFILE_BASE64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+      EXPORT_METHOD: ${{ vars.EXPORT_METHOD }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate project file
+        run: python3 tools/validate_project.py
+
+      - name: Prepare signing material
+        id: signing
+        run: |
+          if [ -n "$P12_BASE64" ] && [ -n "$PROFILE_BASE64" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "检测到签名证书与描述文件，将产出可安装的 IPA。"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "未配置签名证书，将产出未签名 IPA（需用 Sideloadly / AltStore 等工具自签后安装）。"
+          fi
+
+      - name: Import certificate and profile
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASS=$(uuidgen)
+
+          echo -n "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          echo -n "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASS" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp "$RUNNER_TEMP/profile.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/
+
+      - name: Build archive
+        id: archive
+        run: |
+          set -o pipefail
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            xcodebuild \
+              -project "$PROJECT" \
+              -scheme "$SCHEME" \
+              -configuration Release \
+              -destination 'generic/platform=iOS' \
+              -archivePath build/OpenCodeMobile.xcarchive \
+              -allowProvisioningUpdates \
+              DEVELOPMENT_TEAM="$TEAM_ID" \
+              CODE_SIGN_STYLE=Automatic \
+              archive 2>&1 | tee archive.log
+          else
+            xcodebuild \
+              -project "$PROJECT" \
+              -scheme "$SCHEME" \
+              -configuration Release \
+              -destination 'generic/platform=iOS' \
+              -archivePath build/OpenCodeMobile.xcarchive \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              archive 2>&1 | tee archive.log
+          fi
+
+      - name: Diagnostics
+        if: always()
+        run: |
+          echo "===== errors ====="
+          grep -E "error:" archive.log | sed 's|^/.*/OpenCodeMobile/|OpenCodeMobile/|' | sort -u | head -100 || true
+          echo "===== summary ====="
+          grep -E "^\*\*" archive.log | tail -5 || true
+
+      - name: Export IPA
+        run: |
+          set -euo pipefail
+          APP="build/OpenCodeMobile.xcarchive/Products/Applications/OpenCodeMobile.app"
+          test -d "$APP" || { echo "archive 里没有 .app"; exit 1; }
+
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+
+          SUFFIX=unsigned
+          [ "${{ steps.signing.outputs.signed }}" = "true" ] && SUFFIX=signed
+          zip -qry "OpenCodeMobile-${SUFFIX}.ipa" Payload
+          ls -lh "OpenCodeMobile-${SUFFIX}.ipa"
+
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" Payload/OpenCodeMobile.app/Info.plist
+          lipo -info Payload/OpenCodeMobile.app/OpenCodeMobile
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCodeMobile-ipa
+          path: OpenCodeMobile-*.ipa
+          retention-days: 30
+
+      - name: Upload archive log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-log
+          path: archive.log
+          retention-days: 14

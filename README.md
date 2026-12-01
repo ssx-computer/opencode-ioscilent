@@ -201,6 +201,23 @@ GH_TOKEN=ghp_xxx ./scripts/push.sh
 
 Token 需要 `repo` + `workflow` 权限（fine-grained 则是 Contents 与 Workflows 读写），因为改动 `.github/workflows/` 属于 workflow 范围。
 
+## 安装到真机（IPA）
+
+CI 的 `ipa` job 每次都会产出 `OpenCodeMobile-unsigned.ipa`（Release 配置，`generic/platform=iOS`，arm64）：
+
+- **未签名 IPA 不能直接双击安装**，iOS 要求有效的 provisioning profile
+- 自签后再装：Sideloadly、AltStore、爱思助手，或用 TrollStore（越狱设备）直接装
+- 想要 CI 直接出可安装的 IPA，在仓库 Secrets 里配这几项，job 会自动切换成签名流程：
+
+| Secret | 内容 |
+| --- | --- |
+| `SIGNING_P12_BASE64` | 导出的 `.p12` 证书，`base64 -i cert.p12` 的结果 |
+| `SIGNING_P12_PASSWORD` | 导出 `.p12` 时设的密码 |
+| `PROVISIONING_PROFILE_BASE64` | `.mobileprovision` 文件，`base64 -i xxx.mobileprovision` |
+| `APPLE_TEAM_ID` | 开发者账号的 Team ID（10 位） |
+
+配齐后走 `archive` + 自动签名，产出 `OpenCodeMobile-signed.ipa`，用 Xcode 或 Apple Configurator 装到已注册的设备上。免费账号同样可用（7 天有效期，最多 3 个 App）。
+
 ## 已知限制
 
 - opencode 的 HTTP API 仍标注 experimental，2.x 小版本间可能调整字段；模型解码对未知字段与未知消息类型是宽容的
