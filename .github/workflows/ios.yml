@@ -85,12 +85,42 @@ jobs:
           path: OpenCodeMobile-simulator.zip
           retention-days: 14
 
-      - name: Launch in simulator (crash check)
-        if: steps.build.outcome == 'success'
+      - name: Build Release for simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build-release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tail -25
+
+      - name: Launch Debug build in simulator
+        id: smoke_debug
+        continue-on-error: true
         run: |
           chmod +x tools/smoke_test.sh
           APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
           ./tools/smoke_test.sh "$APP"
+
+      - name: Launch Release build in simulator
+        id: smoke_release
+        continue-on-error: true
+        run: |
+          APP=$(find build-release/Build/Products/Release-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+          ./tools/smoke_test.sh "$APP"
+
+      - name: Verdict
+        run: |
+          echo "Debug   启动结果: ${{ steps.smoke_debug.outcome }}"
+          echo "Release 启动结果: ${{ steps.smoke_release.outcome }}"
+          if [ "${{ steps.smoke_release.outcome }}" != "success" ]; then
+            echo "::error::Release 包启动即退出，属于代码问题"
+            exit 1
+          fi
 
   ipa:
     name: Package IPA (device, unsigned)
