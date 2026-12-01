@@ -46,6 +46,7 @@
 		2641480B74AC9430C5907E5F /* SessionListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A679F389384BE0220E691915; };
 		9D7ED7A273E5D35168086FC6 /* SessionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C50E50E26AEC4D7282BC25; };
 		B62CE3E2E6CF69D4CF2278FC /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDF414C8F67CFFF683792071; };
+		0DE07B13D12BBDEAB196CE70 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ED9A9FE95E7668CDC79DD0B2; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -339,7 +340,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				ED9A9FE95E7668CDC79DD0B2 /* Assets.xcassets in Resources */,
+				0DE07B13D12BBDEAB196CE70 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

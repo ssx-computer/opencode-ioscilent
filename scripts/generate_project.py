@@ -93,10 +93,18 @@ for path in swift_files:
     sources_build_ids.append(emit_build_file(path))
 
 assets_ref = None
+assets_build = None
 for asset in assets:
     ref = emit_file_ref(asset)
+    # 资源也必须经由 PBXBuildFile 进入 Resources 阶段：
+    # 直接把 PBXFileReference 的 ID 塞进 files 会让 Xcode 判定工程损坏
+    # （-[PBXFileReference buildPhase]: unrecognized selector）。
+    build = oid(f"build:{rel(asset)}")
+    build_files.append(
+        f'\t\t{build} /* {asset.name} in Resources */ = {{isa = PBXBuildFile; fileRef = {ref}; }};'
+    )
     if assets_ref is None:
-        assets_ref = ref
+        assets_ref, assets_build = ref, build
 if info_plist.exists():
     emit_file_ref(info_plist)
 
@@ -162,7 +170,7 @@ config_target_release = oid("config:target:release")
 source_entries = "".join(
     f"\t\t\t\t{oid(f'build:{rel(p)}')} /* {p.name} in Sources */,\n" for p in swift_files
 )
-resource_entries = f"\t\t\t\t{assets_ref} /* Assets.xcassets in Resources */,\n" if assets_ref else ""
+resource_entries = f"\t\t\t\t{assets_build} /* {Path(assets[0]).name} in Resources */,\n" if assets_build else ""
 
 pbx = f"""// !$*UTF8*$!
 {{
