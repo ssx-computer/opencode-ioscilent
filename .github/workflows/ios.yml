@@ -85,6 +85,13 @@ jobs:
           path: OpenCodeMobile-simulator.zip
           retention-days: 14
 
+      - name: Launch in simulator (crash check)
+        if: steps.build.outcome == 'success'
+        run: |
+          chmod +x tools/smoke_test.sh
+          APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+          ./tools/smoke_test.sh "$APP"
+
   ipa:
     name: Package IPA (device, unsigned)
     runs-on: macos-15
