@@ -107,7 +107,8 @@ OpenCodeMobile/
 ├── scripts/generate_project.py        # pbxproj 生成器
 ├── scripts/push.sh                    # 一键推送到 GitHub 并触发编译
 ├── .github/workflows/ios.yml          # macOS runner 上真实 xcodebuild
-└── tools/typecheck/                   # 在 Linux 上做全量类型检查（不参与构建）
+├── tools/typecheck/                   # 在 Linux 上做全量类型检查（不参与构建）
+└── tools/validate_project.py          # pbxproj 引用类型校验（CI 首步执行）
 ```
 
 ## 与 opencode 的对接
@@ -171,9 +172,17 @@ OpenCodeMobile/
 
 另外，`MarkdownParser` 与 `UnifiedDiff.parse` 在 Linux 上编译并实际运行过，输出正确。
 
-**编译验证**：仓库带 `.github/workflows/ios.yml`，每次 push 在 GitHub 的 `macos-15` runner 上执行真实 `xcodebuild`（iOS Simulator，`CODE_SIGNING_ALLOWED=NO`）。这一步会暴露桩模块检查不到的问题——iOS 15/16 的 API 可用性差异、SF Symbol 名称、资源与 Info.plist 打包、链接。构建成功时把模拟器 `.app` 打成 artifact 供下载；失败时 artifacts 里有完整 `build.log`。
+**已编译通过**：在 GitHub Actions 的 `macos-15` runner 上用 **Xcode 16.4 / iOS 18 SDK** 跑真实 `xcodebuild`（iOS Simulator，关闭签名）：
 
-**仍未验证**：布局观感、运行时行为需要真机或模拟器手动看。桩模块不是 SDK 的完整镜像，可能与真实框架有细微差异。
+```
+** BUILD SUCCEEDED **    78 秒，0 error，1 条无害提示
+```
+
+产出的 `.app` 已验证：Mach-O universal（x86_64 + arm64），`MinimumOSVersion = 15.0`，`CFBundleIdentifier = ai.opencode.mobile`，`Assets.car` 与 AppIcon 均正常生成。构建 artifact 里同时有 `build.log` 和可直接装进模拟器的 `.app`。
+
+这一步确实抓到过一个桩模块查不出的问题：`Resources` 阶段直接引用了 `Assets.xcassets` 的 `PBXFileReference`，而该位置必须是 `PBXBuildFile`，Xcode 因此判定「工程已损坏」。生成器已修，并加了 `tools/validate_project.py` 做引用类型校验（见下）。
+
+**仍未验证**：布局观感与运行时行为。编译通过只说明类型、API 可用性、资源打包、链接都没问题，界面长什么样、交互手感如何，还得装到模拟器里看。
 
 ## 编译
 

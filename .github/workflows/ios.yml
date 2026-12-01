@@ -30,6 +30,9 @@ jobs:
           xcrun --sdk iphonesimulator --show-sdk-version
           swift --version
 
+      - name: Validate project file
+        run: python3 tools/validate_project.py
+
       - name: Show destinations
         run: |
           xcodebuild -project "$PROJECT" -scheme "$SCHEME" -showdestinations || true
