@@ -76,12 +76,19 @@ jobs:
           APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
           echo "app: $APP"
           ditto -c -k --sequesterRsrc --keepParent "$APP" "OpenCodeMobile-simulator.zip"
+          {
+            echo "### ⚠️ 这个 zip 只能放进模拟器"
+            echo ""
+            echo "它是 \`-destination 'generic/platform=iOS Simulator'\` 的产物，二进制 platform=7（iOS Simulator）。"
+            echo "装到真机会在 dyld 阶段报 \`Library not loaded ... (wrong platform to load into process)\` 然后秒退。"
+            echo "真机请用 \`ipa\` job 的 \`OpenCodeMobile-unsigned.ipa\`。"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload simulator app
         if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: OpenCodeMobile-simulator
+          name: SIMULATOR-ONLY-do-not-install-on-device
           path: OpenCodeMobile-simulator.zip
           retention-days: 14
 
@@ -229,6 +236,14 @@ jobs:
 
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" Payload/OpenCodeMobile.app/Info.plist
           lipo -info Payload/OpenCodeMobile.app/OpenCodeMobile
+
+      # 守卫：模拟器构建的 Mach-O 是 platform=7，装真机会在 dyld 阶段
+      # 报 "wrong platform to load into process" 然后闪退。
+      - name: Verify IPA is a device build
+        run: |
+          set -euo pipefail
+          IPA=$(ls OpenCodeMobile-*.ipa | head -1)
+          python3 tools/verify_ipa.py "$IPA"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4

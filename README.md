@@ -203,10 +203,33 @@ Token 需要 `repo` + `workflow` 权限（fine-grained 则是 Contents 与 Workf
 
 ## 安装到真机（IPA）
 
-CI 的 `ipa` job 每次都会产出 `OpenCodeMobile-unsigned.ipa`（Release 配置，`generic/platform=iOS`，arm64）：
+> **先确认下哪个文件**
+>
+> | 用途 | Artifact | 二进制 platform |
+> | --- | --- | --- |
+> | 装到 iPhone / iPad | `OpenCodeMobile-ipa` → `OpenCodeMobile-unsigned.ipa` | `2` = iOS |
+> | 放进 Mac 模拟器 | `SIMULATOR-ONLY-do-not-install-on-device` | `7` = iOS Simulator |
+>
+> 两个包体积、图标几乎一样，但 `LC_BUILD_VERSION.platform` 不同。模拟器包装到真机后，
+> dyld 会在启动瞬间拒绝加载系统库：
+>
+> ```
+> Library not loaded: '/usr/lib/libSystem.B.dylib'
+> Reason: tried: '/usr/lib/libSystem.B.dylib' (wrong platform to load into process)
+> ```
+>
+> 现象就是"点开秒退"。TrollStore 不校验 platform，会照装不误，所以这个坑很容易踩。
+> 自己验证：
+>
+> ```bash
+> python3 tools/verify_ipa.py OpenCodeMobile-unsigned.ipa
+> ```
+
+CI 的 `ipa` job 每次都会产出 `OpenCodeMobile-unsigned.ipa`（Release 配置，`generic/platform=iOS`，arm64，`platform=2`）。
 
 - **未签名 IPA 不能直接双击安装**，iOS 要求有效的 provisioning profile
-- 自签后再装：Sideloadly、AltStore、爱思助手，或用 TrollStore（越狱设备）直接装
+- 自签后再装：Sideloadly、AltStore、爱思助手
+- **TrollStore（越狱设备）**：直接装，无需重签。把 ipa 存进「文件」App → TrollStore 右上角 `+` → Install IPA File。要求 iOS 14.0b2–16.6.1 / 16.7 RC(20H18) / 17.0
 - 想要 CI 直接出可安装的 IPA，在仓库 Secrets 里配这几项，job 会自动切换成签名流程：
 
 | Secret | 内容 |
